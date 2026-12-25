@@ -1,0 +1,18 @@
+# Paper test only: no trading credentials, no real orders. See PROTOCOL.md.
+services:
+  reward-maker:
+    build:
+      context: ../..
+      dockerfile: research/reward_maker/Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      LLM_API: ${LLM_API:-ollama}
+      LLM_BASE_URL: ${LLM_BASE_URL:?set it in .env, e.g. http://192.168.1.10:11434}
+      LLM_MODEL: ${LLM_MODEL:?set it in .env}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      NEWS_FEEDS: ${NEWS_FEEDS:-}
+    volumes:
+      - ./data:/data
+    # Idle once the 28 days are done, so the restart policy does not loop.
+    command: sh -c "python -m research.reward_maker.run --db /data/reward.sqlite3 && sleep infinity"

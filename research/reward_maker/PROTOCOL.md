@@ -70,9 +70,26 @@ Net = rewards + trading. Intervals are 98.3% (0.05 / 3 arms), resampling markets
 
 ## Run
 
+With Docker, on an always-on machine:
+
+```bash
+cd research/reward_maker
+printf 'LLM_BASE_URL=http://<host-ip>:11434\nLLM_MODEL=<model>\n' > .env
+docker compose build
+docker compose run --rm reward-maker python -m research.reward_maker.check   # all four must be ok
+docker compose up -d
+docker compose exec reward-maker python -m research.reward_maker.report --db /data/reward.sqlite3
+```
+
+Use the host's LAN address: `localhost` inside the container is the container itself. Results are
+in `data/reward.sqlite3`, and the test resumes after a reboot.
+
+Without Docker, from the repo root:
+
 ```bash
 pip install -e ".[polymarket]"
 export LLM_API=ollama LLM_BASE_URL=http://<host>:11434 LLM_MODEL=<model>   # adds the llm arm
+python -m research.reward_maker.check
 python -m research.reward_maker.run --db reward.sqlite3
 python -m research.reward_maker.report --db reward.sqlite3
 ```

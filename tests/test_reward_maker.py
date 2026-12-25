@@ -4,7 +4,7 @@ import sqlite3
 
 import pytest
 
-from research.reward_maker import markets, news, report
+from research.reward_maker import check, markets, news, report
 from research.reward_maker.engine import (
     ASK,
     BID,
@@ -263,3 +263,17 @@ def test_report_renders():
     exp.tick(60.0)
     text = report.render(exp.db)
     assert "NOT FINISHED" in text and "llm minus move" in text
+
+
+def test_preflight_reports_every_failure_and_exits_non_zero(monkeypatch, capsys):
+    def unreachable(*args):
+        raise OSError("name does not resolve")
+
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    monkeypatch.setattr(check.markets, "select", unreachable)
+    monkeypatch.setattr(check, "_fetch", unreachable)
+    with pytest.raises(SystemExit) as stopped:
+        check.main()
+    lines = capsys.readouterr().out.splitlines()
+    assert stopped.value.code == 1
+    assert len(lines) == 4 and all(line.startswith("FAIL") for line in lines)
